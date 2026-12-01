@@ -5,7 +5,7 @@ export const games = pgTable(
   "games",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id").notNull(),
+    orgId: text("org_id").notNull(),
     title: text("title").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -15,7 +15,7 @@ export const games = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index("games_user_id_idx").on(table.userId)]
+  (table) => [index("games_org_id_created_at_idx").on(table.orgId, table.createdAt.desc())]
 )
 
 export type Game = typeof games.$inferInsert
