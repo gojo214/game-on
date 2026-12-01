@@ -1,6 +1,12 @@
 {
   "version": 2,
   "skills": {
+    "ai-sdk": {
+      "source": "vercel/ai",
+      "sourceType": "github",
+      "skillPath": "skills/ai-sdk/SKILL.md",
+      "computedHash": "aee5bf7ecb066b54eae76799610fa8a9be9ff1ca9a000ea92d17c14ec862938b"
+    },
     "neon": {
       "source": "neondatabase/agent-skills",
       "commit": "d3601d9e1f9398b96a1ee25047bafba5f04199eb",
