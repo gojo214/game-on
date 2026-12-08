@@ -51,7 +51,7 @@ export function ChatThread({
           }
         : undefined,
   })
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, stop: aiStop } = useChat({
     id: gameId,
     messages: initialMessages,
     transport,
@@ -79,6 +79,11 @@ export function ChatThread({
   function handleSubmit(value: string) {
     sendMessage({ text: value })
     setPrompt("")
+  }
+
+  function handleStop() {
+    aiStop()
+    transport.stopGeneration(gameId)
   }
 
   return (
@@ -146,8 +151,10 @@ export function ChatThread({
               value={prompt}
               onValueChange={setPrompt}
               onSubmit={handleSubmit}
+              onStop={handleStop}
               placeholder="Describe changes or ask a question..."
               disabled={status !== "ready"}
+              isStreaming={status === "streaming" || status === "submitted"}
             />
           </div>
         </div>
