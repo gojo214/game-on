@@ -1,8 +1,11 @@
+import "server-only"
+
 import { auth } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
-import "server-only"
-import { db, Game, games } from "../db"
+
+import { db, games } from "../db"
 import { and, desc, eq } from "drizzle-orm"
+import { createIdGenerator, UIMessage } from "ai"
 
 export async function listGames() {
   const { userId, orgId } = await auth()
@@ -28,6 +31,7 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 
+
 export async function getGame (id: string) {
  const { userId, orgId } = await auth()
 
@@ -47,4 +51,22 @@ export async function getGame (id: string) {
 
   return game;
 
+}
+
+export const generateMessageId = createIdGenerator({ prefix: "msg", size: 16 })
+
+
+export async function saveGameMessages({
+  gameId,
+  orgId,
+  messages,
+}: {
+  gameId: string
+  orgId: string
+  messages: UIMessage[]
+}): Promise<void> {
+  await db
+    .update(games)
+    .set({ messages })
+    .where(and(eq(games.id, gameId), eq(games.orgId, orgId)))
 }

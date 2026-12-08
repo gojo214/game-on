@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import type { UIMessage } from "ai"
 
 export const games = pgTable(
   "games",
@@ -7,6 +8,7 @@ export const games = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     orgId: text("org_id").notNull(),
     title: text("title").notNull(),
+    messages: jsonb("messages").$type<UIMessage[]>().notNull().default(sql`'[]'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -15,8 +17,10 @@ export const games = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index("games_org_id_created_at_idx").on(table.orgId, table.createdAt.desc())]
+  (table) => [
+    index("games_org_id_created_at_idx").on(table.orgId, table.createdAt.desc()),
+  ],
 )
 
-export type Game = typeof games.$inferInsert
+export type Game = typeof games.$inferSelect
 export type NewGame = typeof games.$inferInsert

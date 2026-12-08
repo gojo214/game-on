@@ -1,5 +1,8 @@
-import { ChatThread } from "@/components/chat-thread"
 import { auth } from "@clerk/nextjs/server"
+import Image from "next/image"
+
+import { NewGameComposer } from "@/components/new-game-composer"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyContent,
@@ -8,10 +11,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import Image from "next/image"
-import { ChatComposer } from "@/components/chat-composer"
 import { suggestions } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+
 export default async function Page() {
   await auth.protect({ unauthenticatedUrl: "/sign-in" })
 
@@ -22,14 +23,16 @@ export default async function Page() {
           <EmptyMedia>
             <Image src="/logo.png" alt="Logo" width={48} height={48} />
           </EmptyMedia>
-          <EmptyTitle className="text-2xl">What should we build today?</EmptyTitle>
+          <EmptyTitle className="text-2xl">
+            What should we build today?
+          </EmptyTitle>
           <EmptyDescription>
             Build your own racers, shooters, puzzles and whole worlds using your
             own words. If you can describe it, you can play it.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent className="max-w-2xl gap-6">
-          <ChatComposer />
+          <NewGameComposer />
           <div className="flex flex-wrap justify-center gap-2">
             {suggestions.map((suggestion) => (
               <Button

@@ -1,6 +1,11 @@
+"use client"
 
+import { useChat } from "@ai-sdk/react"
 import { UserAvatar } from "@clerk/nextjs"
+import { DefaultChatTransport, type UIMessage } from "ai"
 import Image from "next/image"
+import { usePathname, useRouter } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import { ChatComposer } from "@/components/chat-composer"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
@@ -18,45 +23,51 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
 
-const messages = [
-  {
-    id: "welcome",
-    role: "assistant",
-    content:
-      "Hey! Tell me what kind of game you want to build and I'll put a playable version together.",
-  },
-  {
-    id: "idea",
-    role: "user",
-    content:
-      "A neon arcade racer where I drift through a rainy city at night.",
-  },
-  {
-    id: "plan",
-    role: "assistant",
-    content:
-      "Nice. I'm setting up a third-person racer with wet road reflections, drift scoring, and a lap timer. Sound right?",
-  },
-  {
-    id: "detail",
-    role: "user",
-    content: "Yes — and put a boost pad on every straight.",
-  },
-  {
-    id: "ready",
-    role: "assistant",
-    content:
-      "Done. The car physics, city track, HUD, and boost pads are ready. Hit preview when you want to drive.",
-  },
-] as const
-
 export function ChatThread({
   gameId,
   initialMessages,
 }: {
   gameId: string
-  initialMessages: []
+  initialMessages: UIMessage[]
 }) {
+  const [prompt, setPrompt] = useState("")
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        body: { gameId },
+      }),
+    [gameId],
+  )
+  const { messages, sendMessage, status } = useChat({
+    id: gameId,
+    messages: initialMessages,
+    transport,
+  })
+
+ // A game is created with its opening prompt already stored as the thread's
+  // first message, so a new thread arrives with a user turn and no reply. Ask
+  // for that reply once per game: `sendMessage()` with no argument submits the
+  // messages already in the thread instead of appending another one.
+  const submittedGameId = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (submittedGameId.current === gameId) {
+      return
+    }
+
+    submittedGameId.current = gameId
+
+    if (initialMessages.at(-1)?.role === "user") {
+      sendMessage()
+    }
+  }, [gameId, initialMessages, sendMessage])
+
+  function handleSubmit(value: string) {
+    sendMessage({ text: value })
+    setPrompt("")
+  }
+
   return (
     <MessageScrollerProvider defaultScrollPosition="end">
       <div className="flex h-svh flex-col">
@@ -94,7 +105,18 @@ export function ChatThread({
                           align={isUser ? "end" : "start"}
                           variant={isUser ? "default" : "secondary"}
                         >
-                          <BubbleContent>{message.content}</BubbleContent>
+                          <BubbleContent>
+                            {message.parts.map((part, partIndex) =>
+                              part.type === "text" ? (
+                                <span
+                                  key={`${message.id}-${partIndex}`}
+                                  className="whitespace-pre-wrap"
+                                >
+                                  {part.text}
+                                </span>
+                              ) : null,
+                            )}
+                          </BubbleContent>
                         </Bubble>
                       </MessageContent>
                     </Message>
@@ -107,7 +129,13 @@ export function ChatThread({
         </MessageScroller>
         <div className="border-t bg-background p-4">
           <div className="mx-auto w-full max-w-3xl">
-            <ChatComposer />
+            <ChatComposer
+              value={prompt}
+              onValueChange={setPrompt}
+              onSubmit={handleSubmit}
+              placeholder="Describe changes or ask a question..."
+              disabled={status !== "ready"}
+            />
           </div>
         </div>
       </div>

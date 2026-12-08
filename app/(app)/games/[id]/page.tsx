@@ -4,7 +4,9 @@ import { notFound } from "next/navigation"
 import { ChatThread } from "@/components/chat-thread"
 import { getGame } from "@/lib/games/queries"
 
-export default async function GamePage({ params }: PageProps<"/games/[id]">) {
+export default async function GamePage({
+  params,
+}: PageProps<"/games/[id]">) {
   await auth.protect({ unauthenticatedUrl: "/sign-in" })
 
   const { id } = await params
@@ -14,5 +16,10 @@ export default async function GamePage({ params }: PageProps<"/games/[id]">) {
     notFound()
   }
 
-  return <ChatThread gameId={game.id} initialMessages={[]} />
+  return (
+    <ChatThread
+      gameId={game.id}
+      initialMessages={game.messages}
+    />
+  )
 }

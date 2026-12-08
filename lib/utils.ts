@@ -1,4 +1,6 @@
+
 export { cn } from "cn"
+import { createIdGenerator } from "ai"
 import {
   BrushIcon,
   CarIcon,
@@ -8,6 +10,11 @@ import {
   PlaneIcon,
   ZapIcon,
 } from "lucide-react"
+
+
+// Ids for messages that are persisted without ever passing through the
+// client: the opening prompt a game is created with, and the assistant
+// replies the chat route streams back.
 
 export const suggestions = [
   {
@@ -92,3 +99,4 @@ export const suggestions = [
       "falling off drops me back at the last platform I stood on.",
   },
 ]
+

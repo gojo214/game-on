@@ -3,7 +3,6 @@
 import {
   ArrowRightIcon,
   ChevronDownIcon,
-  Gamepad2Icon,
   GripIcon,
 } from "lucide-react"
 
@@ -12,7 +11,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
@@ -21,21 +19,59 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group"
-import { createGame } from "@/lib/games/actions"
 
 const models = ["Kimi K3", "Claude Opus 5", "GPT-5", "Gemini 3 Pro"]
 
-export function ChatComposer() {
+type ChatComposerProps = {
+  value: string
+  onValueChange: (value: string) => void
+  onSubmit: (value: string) => void | Promise<void>
+  placeholder?: string
+  disabled?: boolean
+}
+
+export function ChatComposer({
+  value,
+  onValueChange,
+  onSubmit,
+  placeholder = "Describe the game you want to build...",
+  disabled = false,
+}: ChatComposerProps) {
+  const prompt = value.trim();
+  const submitable = prompt.length > 0 && !disabled;
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (!submitable) {
+      return;
+    }
+
+    onSubmit(prompt);
+  }
+
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    // Enter sends, Shift+Enter keeps the newline.
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault()
+      event.currentTarget.form?.requestSubmit()
+    }
+  }
   return (
     <div className="flex w-full flex-col gap-6">
-      <form action={createGame}>
+      <form onSubmit={handleSubmit}>
         <InputGroup className="bg-popover">
           <InputGroupTextarea
             name="prompt"
             required
-            placeholder="Describe the game you want to build..."
+            value={value}
+            onChange={(e) => onValueChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
             aria-label="Game idea"
             rows={1}
+            disabled={disabled}
             className="field-sizing-content max-h-48 min-h-10"
           />
           <InputGroupAddon align="block-end">
@@ -48,9 +84,7 @@ export function ChatComposer() {
                     <ChevronDownIcon />
                   </InputGroupButton>
                 }
-              >
-                <Gamepad2Icon />
-              </DropdownMenuTrigger>
+              />
               <DropdownMenuContent className="w-auto">
                 {models.map((model) => (
                   <DropdownMenuItem key={model}>{model}</DropdownMenuItem>
@@ -61,6 +95,7 @@ export function ChatComposer() {
               type="submit"
               size="icon-lg"
               className="ml-auto rounded-full"
+              disabled={disabled}
             >
               <ArrowRightIcon />
             </Button>
