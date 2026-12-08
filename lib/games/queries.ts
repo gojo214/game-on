@@ -53,6 +53,26 @@ export async function getGame (id: string) {
 
 }
 
+export async function getGameForOwner(id: string) {
+  const { userId, orgId } = await auth()
+
+  if (!userId || !orgId) {
+    return undefined
+  }
+
+  if (!UUID_RE.test(id)) {
+    return undefined
+  }
+
+  const [game] = await db
+    .select()
+    .from(games)
+    .where(and(eq(games.id, id), eq(games.orgId, orgId)))
+    .limit(1)
+
+  return game
+}
+
 export const generateMessageId = createIdGenerator({ prefix: "msg", size: 16 })
 
 
@@ -60,13 +80,21 @@ export async function saveGameMessages({
   gameId,
   orgId,
   messages,
+  lastEventId,
+  publicAccessToken,
 }: {
   gameId: string
   orgId: string
   messages: UIMessage[]
+  lastEventId?: string | null
+  publicAccessToken?: string | null
 }): Promise<void> {
   await db
     .update(games)
-    .set({ messages })
+    .set({
+      messages,
+      ...(lastEventId !== undefined ? { lastEventId } : {}),
+      ...(publicAccessToken !== undefined ? { publicAccessToken } : {}),
+    })
     .where(and(eq(games.id, gameId), eq(games.orgId, orgId)))
 }

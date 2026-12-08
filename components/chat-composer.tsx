@@ -4,6 +4,7 @@ import {
   ArrowRightIcon,
   ChevronDownIcon,
   GripIcon,
+  SquareIcon,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -26,19 +27,24 @@ type ChatComposerProps = {
   value: string
   onValueChange: (value: string) => void
   onSubmit: (value: string) => void | Promise<void>
+  onStop?: () => void
   placeholder?: string
   disabled?: boolean
+  isStreaming?: boolean
 }
 
 export function ChatComposer({
   value,
   onValueChange,
   onSubmit,
+  onStop,
   placeholder = "Describe the game you want to build...",
   disabled = false,
+  isStreaming = false,
 }: ChatComposerProps) {
   const prompt = value.trim();
-  const submitable = prompt.length > 0 && !disabled;
+  const canStop = isStreaming && !!onStop;
+  const submitable = prompt.length > 0 && !disabled && !isStreaming;
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -92,12 +98,14 @@ export function ChatComposer({
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
-              type="submit"
+              type={canStop ? "button" : "submit"}
               size="icon-lg"
               className="ml-auto rounded-full"
-              disabled={disabled}
+              disabled={canStop ? false : !submitable}
+              aria-label={canStop ? "Stop generating" : "Send message"}
+              onClick={canStop ? onStop : undefined}
             >
-              <ArrowRightIcon />
+              {canStop ? <SquareIcon className="size-4 fill-current" /> : <ArrowRightIcon />}
             </Button>
           </InputGroupAddon>
         </InputGroup>

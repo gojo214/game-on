@@ -2,10 +2,10 @@
 
 import { useChat } from "@ai-sdk/react"
 import { UserAvatar } from "@clerk/nextjs"
-import { DefaultChatTransport, type UIMessage } from "ai"
+import type { UIMessage } from "ai"
 import Image from "next/image"
-import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { useTriggerChatTransport } from "@trigger.dev/sdk/chat/react"
 
 import { ChatComposer } from "@/components/chat-composer"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
@@ -22,27 +22,40 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
+import { mintChatAccessToken, startChatSession } from "@/app/actions/chat"
+import type { myChat } from "@/trigger/chat"
 
 export function ChatThread({
   gameId,
   initialMessages,
+  initialLastEventId,
+  initialPublicAccessToken,
 }: {
   gameId: string
   initialMessages: UIMessage[]
+  initialLastEventId?: string | null
+  initialPublicAccessToken?: string | null
 }) {
   const [prompt, setPrompt] = useState("")
-  const transport = useMemo(
-    () =>
-      new DefaultChatTransport({
-        api: "/api/chat",
-        body: { gameId },
-      }),
-    [gameId],
-  )
-  const { messages, sendMessage, status } = useChat({
+  const transport = useTriggerChatTransport<typeof myChat>({
+    task: "my-chat",
+    accessToken: ({ chatId }) => mintChatAccessToken(chatId),
+    startSession: ({ chatId, clientData }) => startChatSession({ chatId, clientData }),
+    sessions:
+      initialLastEventId && initialPublicAccessToken
+        ? {
+            [gameId]: {
+              publicAccessToken: initialPublicAccessToken,
+              lastEventId: initialLastEventId,
+            },
+          }
+        : undefined,
+  })
+  const { messages, sendMessage, status, stop: aiStop } = useChat({
     id: gameId,
     messages: initialMessages,
     transport,
+    resume: initialMessages.length > 0,
   })
 
  // A game is created with its opening prompt already stored as the thread's
@@ -66,6 +79,11 @@ export function ChatThread({
   function handleSubmit(value: string) {
     sendMessage({ text: value })
     setPrompt("")
+  }
+
+  function handleStop() {
+    aiStop()
+    transport.stopGeneration(gameId)
   }
 
   return (
@@ -133,8 +151,10 @@ export function ChatThread({
               value={prompt}
               onValueChange={setPrompt}
               onSubmit={handleSubmit}
+              onStop={handleStop}
               placeholder="Describe changes or ask a question..."
               disabled={status !== "ready"}
+              isStreaming={status === "streaming" || status === "submitted"}
             />
           </div>
         </div>
