@@ -20,6 +20,8 @@ export default async function GamePage({
     <ChatThread
       gameId={game.id}
       initialMessages={game.messages}
+      initialLastEventId={game.lastEventId}
+      initialPublicAccessToken={game.publicAccessToken }
     />
   )
 }
